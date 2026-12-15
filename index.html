@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>香蕉大戰 — 雙人拋蕉對決</title>
+<title>香蕉大戰 — 拋蕉對決</title>
 <style>
   :root {
     --p1: #ff8a00;
@@ -60,6 +60,7 @@
     color: #8b9bbd;
     font-size: calc(12.5px * var(--site-type, 1));
   }
+  .tip-touch { display: none; }
 
   /* HUD */
   #hud {
@@ -133,6 +134,24 @@
     color: #7d8db0;
     padding: 0 2px;
   }
+  #center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    white-space: nowrap;
+  }
+  #roundInfo, #scoreInfo {
+    font-size: calc(11px * var(--site-type, 1));
+    letter-spacing: .5px;
+    color: #9fb0d0;
+    font-variant-numeric: tabular-nums;
+  }
+  #scoreInfo {
+    color: #c3cfea;
+    font-weight: 700;
+    font-size: calc(13px * var(--site-type, 1));
+  }
 
   /* Stage */
   #stage {
@@ -147,6 +166,10 @@
     aspect-ratio: 1000 / 600;
     height: auto;
     background: #9ed6ff;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
   #overlay {
     position: absolute;
@@ -210,6 +233,36 @@
     transform: translateY(4px);
     box-shadow: 0 2px 0 #b57e04, 0 8px 16px rgba(0, 0, 0, .35);
   }
+  .hide { display: none !important; }
+  .menu-btns {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .mode-btn {
+    font-family: inherit;
+    font-size: calc(16px * var(--site-type, 1));
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 12px 26px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, .16);
+    background: #222e4a;
+    color: #eef2ff;
+    cursor: pointer;
+    transition: transform calc(.1s * var(--site-motion, 1)), border-color .15s, background .15s, filter .15s;
+  }
+  .mode-btn:hover { filter: brightness(1.08); border-color: var(--site-accent); }
+  .mode-btn:active { transform: translateY(2px); }
+  .mode-btn.primary {
+    color: var(--site-on-accent);
+    background: linear-gradient(180deg, #ffe066, var(--site-accent));
+    border-color: transparent;
+    box-shadow: 0 5px 0 #b57e04;
+  }
+  .mode-btn.ghost { background: transparent; color: #c3cfea; }
 
   /* Controls */
   #controls {
@@ -224,6 +277,43 @@
     align-items: end;
   }
   .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  #weapons {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .wbtn {
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    min-height: 42px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, .1);
+    background: #141c30;
+    color: #c3cfea;
+    font-size: calc(14px * var(--site-type, 1));
+    letter-spacing: .5px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s, opacity .15s;
+  }
+  .wbtn:hover:not(:disabled) { border-color: var(--accent); }
+  .wbtn.selected {
+    border-color: var(--accent);
+    color: #fff;
+    background: #1e2a45;
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .wbtn:disabled { opacity: .38; cursor: default; }
+  .wbtn .ammo {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffb703;
+    font-variant-numeric: tabular-nums;
+  }
+  .wbtn.selected .ammo { color: #fff; }
   .flabel {
     display: flex;
     justify-content: space-between;
@@ -322,9 +412,20 @@
   @media (max-width: 720px) {
     #controls { grid-template-columns: 1fr; }
     #fireBtn { width: 100%; }
-    .tip { display: none; }
+    .tip-kb { display: none; }
+    .tip-touch { display: inline; }
     #vs { font-size: 12px; }
     .player { padding: calc(8px * var(--site-space, 1)) calc(10px * var(--site-space, 1)); }
+  }
+  @media (pointer: coarse) {
+    .tip-kb { display: none; }
+    .tip-touch { display: inline; }
+    input[type="range"] { height: 34px; }
+    input[type="range"]::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -10px; }
+    input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; }
+    #fireBtn { min-height: 56px; font-size: 19px; }
+    .wbtn { min-height: 48px; }
+    .mode-btn { min-height: 52px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .card { animation: none; }
@@ -337,23 +438,27 @@
   <header>
     <div>
       <h1>香蕉大戰</h1>
-      <p class="sub">雙人輪流拋香蕉：在高低錯落的樓群之間對決，一擊命中即可獲勝</p>
+      <p class="sub">輪流拋香蕉：先贏 2 回合者勝，善用風向與武器</p>
     </div>
-    <p class="tip">空白鍵拋出 · 方向鍵微調力度與弧度</p>
+    <p class="tip"><span class="tip-kb">空白鍵拋出 · 方向鍵微調力度與弧度</span><span class="tip-touch">拖動畫面瞄準，放手拋出</span></p>
   </header>
 
   <div id="hud">
     <div class="player p1 active" id="panel0">
       <div class="prow">
-        <span class="pname">玩家 1</span>
+        <span class="pname" id="pname0">玩家 1</span>
         <span class="php"><b id="hpNum0">100</b> / 100</span>
       </div>
       <div class="bar"><div class="fill" id="hpFill0"></div></div>
     </div>
-    <div id="vs">VS</div>
+    <div id="center">
+      <div id="vs">VS</div>
+      <div id="roundInfo">第 1 回合</div>
+      <div id="scoreInfo">0 : 0</div>
+    </div>
     <div class="player p2" id="panel1">
       <div class="prow">
-        <span class="pname">玩家 2</span>
+        <span class="pname" id="pname1">玩家 2</span>
         <span class="php"><b id="hpNum1">100</b> / 100</span>
       </div>
       <div class="bar"><div class="fill" id="hpFill1"></div></div>
@@ -362,17 +467,30 @@
 
   <div id="stage">
     <canvas id="game" width="1000" height="600"></canvas>
-    <div id="overlay" class="hidden">
-      <div class="card">
+    <div id="overlay">
+      <div class="card" id="menuCard">
+        <div class="crown">香蕉大戰</div>
+        <h2>選擇模式</h2>
+        <p>先贏 2 回合者勝 · 注意風向與飛鳥</p>
+        <div class="menu-btns">
+          <button id="startPve" class="mode-btn primary" type="button">單人對電腦</button>
+          <button id="startPvp" class="mode-btn" type="button">雙人對戰</button>
+        </div>
+      </div>
+      <div class="card hide" id="winCard">
         <div class="crown">WINNER</div>
         <h2 id="winnerText">玩家 1 獲勝！</h2>
-        <p>一擊命中，香蕉大戰結束</p>
-        <button id="againBtn" type="button">再玩一次</button>
+        <p id="winSub">先贏 2 回合</p>
+        <div class="menu-btns">
+          <button id="againBtn" type="button">再玩一次</button>
+          <button id="menuBtn" class="mode-btn ghost" type="button">返回選單</button>
+        </div>
       </div>
     </div>
   </div>
 
   <div id="controls">
+    <div id="weapons" role="group" aria-label="武器選擇"></div>
     <div class="field">
       <div class="flabel"><span>弧度</span><span class="fval" id="angleVal">50°</span></div>
       <input id="angle" type="range" min="8" max="85" step="1" value="50" aria-label="弧度">
@@ -392,6 +510,8 @@
 
   const W = 1000, H = 600, GROUND = 520, GRAV = 800;
   const PITCHER_R = 38;
+  const WIND_MAX = 130;
+  const WIN_ROUNDS = 2;       // 先贏 2 回合者勝
 
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
@@ -399,6 +519,7 @@
   const panelEls = [document.getElementById('panel0'), document.getElementById('panel1')];
   const hpFillEls = [document.getElementById('hpFill0'), document.getElementById('hpFill1')];
   const hpNumEls = [document.getElementById('hpNum0'), document.getElementById('hpNum1')];
+  const pnameEls = [document.getElementById('pname0'), document.getElementById('pname1')];
   const powerSlider = document.getElementById('power');
   const angleSlider = document.getElementById('angle');
   const powerVal = document.getElementById('powerVal');
@@ -407,27 +528,68 @@
   const statusEl = document.getElementById('status');
   const controlsEl = document.getElementById('controls');
   const overlay = document.getElementById('overlay');
+  const menuCard = document.getElementById('menuCard');
+  const winCard = document.getElementById('winCard');
   const winnerText = document.getElementById('winnerText');
+  const winSub = document.getElementById('winSub');
   const againBtn = document.getElementById('againBtn');
+  const menuBtn = document.getElementById('menuBtn');
+  const startPveBtn = document.getElementById('startPve');
+  const startPvpBtn = document.getElementById('startPvp');
+  const roundInfoEl = document.getElementById('roundInfo');
+  const scoreInfoEl = document.getElementById('scoreInfo');
+  const weaponsEl = document.getElementById('weapons');
 
-  const players = [
-    { x: 120, feet: GROUND, dir: 1, hp: 100, color: '#ff8a00', name: '玩家 1', angle: 50, power: 50 },
-    { x: 880, feet: GROUND, dir: -1, hp: 100, color: '#6c5ce7', name: '玩家 2', angle: 50, power: 50 },
+  const WEAPONS = [
+    { id: 'banana', name: '香蕉', desc: '標準武器，無限使用', dmg: 34, radius: 0, ammo: Infinity, grav: 1, wind: 1,
+      colors: { dark: '#a9760c', main: '#ffe14d', tip: '#7a4f12' } },
+    { id: 'bomb', name: '炸彈蕉', desc: '命中即爆炸，範圍傷害', dmg: 100, radius: 130, ammo: 2, grav: 1, wind: 1, explode: true,
+      colors: { dark: '#8c2612', main: '#ff6a3d', tip: '#3a1408' } },
+    { id: 'triple', name: '三連蕉', desc: '一次拋出三根，散射攻擊', dmg: 20, radius: 0, ammo: 2, grav: 1, wind: 1, count: 3, spread: 0.16,
+      colors: { dark: '#a9760c', main: '#ffe14d', tip: '#7a4f12' } },
+    { id: 'light', name: '輕飄蕉', desc: '更輕、飛得更遠，較受風影響', dmg: 40, radius: 0, ammo: 2, grav: 0.6, wind: 1.6,
+      colors: { dark: '#3d8fa8', main: '#b9f0ff', tip: '#1e4a58' } },
   ];
 
+  const players = [
+    { x: 120, feet: GROUND, dir: 1, hp: 100, color: '#ff8a00', name: '玩家 1', angle: 50, power: 50,
+      ammo: WEAPONS.map((w) => w.ammo), weapon: 0 },
+    { x: 880, feet: GROUND, dir: -1, hp: 100, color: '#6c5ce7', name: '玩家 2', angle: 50, power: 50,
+      ammo: WEAPONS.map((w) => w.ammo), weapon: 0 },
+  ];
+
+  let mode = null;            // null (選單) | 'pvp' | 'pve'
   let current = 0;
-  let state = 'aim';          // aim | flying | settle | over
+  let state = 'menu';         // menu | aim | flying | settle | interround | over
   let settleT = 0;
+  let interT = 0;
+  let roundNum = 1;
+  let scores = [0, 0];
   let time = 0;
   let buildings = [];
   let birds = [];
-  let banana = null;
+  let wind = 0;
+  let projectiles = [];
+  let shot = null;            // 本次拋出造成的總傷害
+  let aiPlan = null;
+  let roundBanner = null;
   let trail = [];
   let particles = [];
   let floats = [];
   let shakeT = 0;
   let shakeMag = 0;
   let dpr = 1;
+
+  const weaponBtns = WEAPONS.map((w, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wbtn';
+    b.title = w.desc;
+    b.innerHTML = `<span class="wname">${w.name}</span><span class="ammo"></span>`;
+    b.addEventListener('click', () => { chooseWeapon(i); b.blur(); });
+    weaponsEl.appendChild(b);
+    return b;
+  });
 
   // ---------- Canvas sizing ----------
   function fit() {
@@ -670,8 +832,11 @@
   }
 
   // ---------- Game flow ----------
+  function isHumanTurn() {
+    return mode !== 'pve' || current === 0;
+  }
   function defaultStatus() {
-    return `輪到 ${players[current].name}：調整力度與弧度，拋出香蕉！`;
+    return `輪到 ${players[current].name}：選擇武器，調整力度與弧度，拋出香蕉！`;
   }
   function setStatus(text, cls) {
     statusEl.textContent = text;
@@ -687,8 +852,34 @@
       hpFillEls[i].style.width = players[i].hp + '%';
       hpNumEls[i].textContent = players[i].hp;
     }
-    fireBtn.disabled = state !== 'aim';
+    const canAct = state === 'aim' && isHumanTurn();
+    fireBtn.disabled = !canAct;
+    angleSlider.disabled = !canAct;
+    powerSlider.disabled = !canAct;
     controlsEl.style.setProperty('--accent', players[current].color);
+    roundInfoEl.textContent = `第 ${roundNum} 回合`;
+    scoreInfoEl.textContent = `${scores[0]} : ${scores[1]}`;
+    syncWeapons();
+  }
+  function syncWeapons() {
+    const p = players[current];
+    const canPick = state === 'aim' && isHumanTurn();
+    weaponBtns.forEach((btn, i) => {
+      const ammo = p.ammo[i];
+      btn.classList.toggle('selected', p.weapon === i);
+      btn.querySelector('.ammo').textContent = ammo === Infinity ? '∞' : '×' + ammo;
+      btn.disabled = !canPick || ammo <= 0;
+    });
+  }
+  function chooseWeapon(i) {
+    if (state !== 'aim' || !isHumanTurn()) return;
+    const p = players[current];
+    if (p.ammo[i] <= 0) return;
+    p.weapon = i;
+    syncWeapons();
+  }
+  function ensureWeapon(p) {
+    if (!(p.ammo[p.weapon] > 0)) p.weapon = 0;
   }
 
   function launchPoint(p, ang) {
@@ -702,33 +893,48 @@
 
   function fire() {
     if (state !== 'aim') return;
+    const p = players[current];
+    const w = WEAPONS[p.weapon];
     const angleDeg = +angleSlider.value;
     const ang = angleDeg * Math.PI / 180;
     const power = +powerSlider.value;
-    const p = players[current];
     // 記住這位玩家自己的設定，下次輪到他時自動帶回
     p.angle = angleDeg;
     p.power = power;
-    const start = launchPoint(p, ang);
-    const speed = power * 10;
-    banana = {
-      x: start.x,
-      y: start.y,
-      vx: Math.cos(ang) * p.dir * speed,
-      vy: -Math.sin(ang) * speed,
-      rot: 0,
-      spin: p.dir * 12,
-      owner: current,
-      trailT: 0,
-    };
+
+    // 消耗彈藥
+    if (p.ammo[p.weapon] !== Infinity) p.ammo[p.weapon] = Math.max(0, p.ammo[p.weapon] - 1);
+
+    projectiles = [];
+    const n = w.count || 1;
+    for (let k = 0; k < n; k++) {
+      const off = n > 1 ? (k - (n - 1) / 2) * w.spread : 0;
+      const a = ang + off;
+      const start = launchPoint(p, a);
+      const speed = power * 10;
+      projectiles.push({
+        x: start.x,
+        y: start.y,
+        vx: Math.cos(a) * p.dir * speed,
+        vy: -Math.sin(a) * speed,
+        rot: 0,
+        spin: p.dir * 12,
+        owner: current,
+        weapon: p.weapon,
+        trailT: 0,
+        dead: false,
+      });
+    }
     trail = [];
+    shot = { damage: 0 };
+    aiPlan = null;
     state = 'flying';
     // 拋出後先重設為 50，避免下一位玩家看到上一位使用的數值
     angleSlider.value = 50;
     powerSlider.value = 50;
     syncInputs();
     sfx.throw();
-    setStatus(`${p.name} 拋出香蕉！`, 'info');
+    setStatus(`${p.name} 拋出${w.name}！`, 'info');
     updateHUD();
   }
 
@@ -766,68 +972,273 @@
     }
   }
 
-  function resolveShot(kind, bird) {
-    const shooter = players[banana.owner];
-    const opp = players[1 - banana.owner];
-    if (kind === 'player') {
-      opp.hp = 0;
-      spawnBurst(banana.x, banana.y, '#ffd93b', 22);
-      spawnBurst(banana.x, banana.y, '#ff5d5d', 14);
-      floats.push({ x: banana.x, y: banana.y - 34, text: '命中！', color: '#ff4d4d', life: 1.15, maxLife: 1.15 });
-      shakeT = 0.32;
-      shakeMag = 10;
-      sfx.hit();
-      setStatus(`命中！${shooter.name} 一擊命中 ${opp.name}，勝負已分！`, 'hit');
-      settleT = 1.3;
-    } else if (kind === 'bird') {
-      spawnBurst(banana.x, banana.y, '#ffe14d', 12);
-      spawnBurst(banana.x, banana.y, '#ffffff', 12, 0.7);
-      floats.push({ x: banana.x, y: banana.y - 30, text: '被鳥擋下！', color: '#ffffff', life: 1.1, maxLife: 1.1 });
-      shakeT = 0.16;
+  function computeDamage(x, y, w, target, direct) {
+    if (direct) return w.dmg;
+    if (!w.radius) return 0;
+    const d = Math.hypot(x - target.x, y - (target.feet - 56));
+    const edge = PITCHER_R + 6;
+    if (d <= edge) return w.dmg;
+    if (d >= edge + w.radius) return 0;
+    return Math.round(w.dmg * 0.85 * (1 - (d - edge) / w.radius));
+  }
+
+  function impact(proj, w, kind, bird) {
+    const ix = proj.x;
+    const iy = kind === 'ground' ? Math.min(proj.y, GROUND - 2) : proj.y;
+    const opp = players[1 - proj.owner];
+    const dmg = computeDamage(ix, proj.y, w, opp, kind === 'player');
+
+    if (kind === 'bird' && bird) {
+      bird.hitT = 0.9;
+      spawnBurst(ix, iy, '#ffe14d', 12);
+      spawnBurst(ix, iy, '#ffffff', 12, 0.7);
+      floats.push({ x: ix, y: iy - 30, text: '被鳥擋下！', color: '#ffffff', life: 1.1, maxLife: 1.1 });
+      shakeT = Math.max(shakeT, 0.16);
       shakeMag = 5;
-      if (bird) bird.hitT = 0.9;
       sfx.bird();
-      setStatus(`被飛鳥擋下了！輪到 ${opp.name}`, 'miss');
-      settleT = 0.9;
-    } else {
-      spawnBurst(banana.x, Math.min(banana.y, GROUND - 2), '#ffe14d', 14);
-      sfx.splat();
-      setStatus(`沒打中！輪到 ${opp.name}`, 'miss');
-      settleT = 0.9;
     }
-    state = 'settle';
-    banana = null;
+
+    if (w.explode) {
+      spawnBurst(ix, iy, '#ffb347', 26, 1.4);
+      spawnBurst(ix, iy, '#ff5d5d', 18, 1.1);
+      spawnBurst(ix, iy, '#ffe14d', 14, 1);
+      shakeT = 0.3;
+      shakeMag = 9;
+      sfx.hit();
+    } else if (dmg > 0) {
+      spawnBurst(ix, iy, '#ffd93b', 22);
+      spawnBurst(ix, iy, '#ff5d5d', 14);
+      shakeT = 0.24;
+      shakeMag = 8;
+      sfx.hit();
+    } else if (kind !== 'bird') {
+      spawnBurst(ix, iy, '#ffe14d', 14);
+      sfx.splat();
+    }
+
+    if (dmg > 0) {
+      opp.hp = Math.max(0, opp.hp - dmg);
+      shot.damage += dmg;
+      floats.push({ x: opp.x, y: opp.feet - 132, text: `-${dmg}`, color: '#ff4d4d', life: 1.1, maxLife: 1.1 });
+    }
     updateHUD();
   }
 
-  function showOverlay(winner) {
+  function finishShot() {
+    const shooter = players[current];
+    const opp = players[1 - current];
+    const dmg = shot ? shot.damage : 0;
+    if (dmg > 0) {
+      if (opp.hp <= 0) {
+        setStatus(`命中！${shooter.name} 擊倒了 ${opp.name}！`, 'hit');
+      } else {
+        setStatus(`命中！${shooter.name} 對 ${opp.name} 造成 ${dmg} 傷害（剩 ${opp.hp} HP）`, 'hit');
+      }
+      settleT = 1.25;
+    } else {
+      setStatus(`沒打中！輪到 ${opp.name}`, 'miss');
+      settleT = 1.0;
+    }
+    projectiles = [];
+    shot = null;
+    state = 'settle';
+    updateHUD();
+  }
+
+  function showWin(winner) {
     winnerText.textContent = `${winner.name} 獲勝！`;
     winnerText.style.color = winner.color;
+    winSub.textContent = `先贏 ${WIN_ROUNDS} 回合 · 總分 ${scores[0]} : ${scores[1]}`;
+    menuCard.classList.add('hide');
+    winCard.classList.remove('hide');
     overlay.classList.remove('hidden');
   }
 
-  function restart() {
+  function endRound(winnerIdx) {
+    const winner = players[winnerIdx];
+    scores[winnerIdx]++;
+    spawnConfetti();
+    sfx.win();
+    if (scores[winnerIdx] >= WIN_ROUNDS) {
+      state = 'over';
+      showWin(winner);
+      updateHUD();
+    } else {
+      state = 'interround';
+      interT = 1.9;
+      roundBanner = { text: `${winner.name} 贏得第 ${roundNum} 回合！`, color: winner.color };
+      updateHUD();
+    }
+  }
+
+  function makeWind() {
+    if (Math.random() < 0.22) return 0;
+    const mag = 25 + Math.random() * (WIND_MAX - 25);
+    return Math.round((Math.random() < 0.5 ? -1 : 1) * mag);
+  }
+
+  function beginTurn() {
+    const p = players[current];
+    wind = makeWind();          // 每次拋完香蕉，下一回合風力風向都會重新吹
+    ensureWeapon(p);
+    angleSlider.value = p.angle;
+    powerSlider.value = p.power;
+    syncInputs();
+    aiPlan = null;
+    state = 'aim';
+    if (isHumanTurn()) {
+      setStatus(defaultStatus(), 'info');
+    } else {
+      setStatus(`${p.name} 正在瞄準…`, 'info');
+    }
+    updateHUD();
+  }
+
+  function startRound() {
     for (const p of players) {
       p.hp = 100;
       p.angle = 50;
       p.power = 50;
+      p.ammo = WEAPONS.map((w) => w.ammo);
+      p.weapon = 0;
     }
     angleSlider.value = 50;
     powerSlider.value = 50;
     syncInputs();
     buildings = makeBuildings();
     birds = makeBirds();
-    current = 0;
-    state = 'aim';
-    settleT = 0;
-    banana = null;
+    projectiles = [];
+    shot = null;
+    aiPlan = null;
+    roundBanner = null;
     trail = [];
     particles = [];
     floats = [];
     shakeT = 0;
+    shakeMag = 0;
+    settleT = 0;
+    interT = 0;
+    current = (roundNum - 1) % 2;   // 每回合輪流先手
     overlay.classList.add('hidden');
+    beginTurn();
     updateHUD();
-    setStatus(defaultStatus(), 'info');
+  }
+
+  function startMatch(m) {
+    mode = m;
+    players[0].name = '玩家 1';
+    players[1].name = m === 'pve' ? '電腦' : '玩家 2';
+    pnameEls[0].textContent = players[0].name;
+    pnameEls[1].textContent = players[1].name;
+    scores = [0, 0];
+    roundNum = 1;
+    startRound();
+  }
+
+  function showMenu() {
+    mode = null;
+    state = 'menu';
+    aiPlan = null;
+    roundBanner = null;
+    interT = 0;
+    settleT = 0;
+    for (let i = 0; i < 2; i++) {
+      const p = players[i];
+      p.hp = 100;
+      p.name = i === 0 ? '玩家 1' : '玩家 2';
+      p.ammo = WEAPONS.map((w) => w.ammo);
+      p.weapon = 0;
+    }
+    pnameEls[0].textContent = players[0].name;
+    pnameEls[1].textContent = players[1].name;
+    scores = [0, 0];
+    roundNum = 1;
+    projectiles = [];
+    shot = null;
+    menuCard.classList.remove('hide');
+    winCard.classList.add('hide');
+    overlay.classList.remove('hidden');
+    setStatus('選擇模式開始遊戲', 'info');
+    updateHUD();
+  }
+
+  // ---------- AI ----------
+  function simulateShot(ownerIdx, wi, angDeg, powerPct) {
+    const p = players[ownerIdx];
+    const w = WEAPONS[wi];
+    const ang = angDeg * Math.PI / 180;
+    const start = launchPoint(p, ang);
+    let x = start.x, y = start.y;
+    let vx = Math.cos(ang) * p.dir * powerPct * 10;
+    let vy = -Math.sin(ang) * powerPct * 10;
+    const opp = players[1 - ownerIdx];
+    const dt = 1 / 120;
+    let minD = Infinity;
+    for (let i = 0; i < 900; i++) {
+      vy += GRAV * w.grav * dt;
+      vx += wind * w.wind * dt;
+      x += vx * dt;
+      y += vy * dt;
+      const d = Math.hypot(x - opp.x, y - (opp.feet - 56));
+      if (d < minD) minD = d;
+      if (x < -80 || x > W + 80 || y > H + 100) break;
+      const kind = bananaHit(x, y, ownerIdx);
+      if (kind) {
+        if (kind === 'player') return { score: 10000, hit: true };
+        if (w.radius) {
+          const dmg = computeDamage(x, y, w, opp, false);
+          if (dmg > 0) return { score: 5000 + dmg, hit: true };
+        }
+        return { score: -minD, hit: false };
+      }
+    }
+    return { score: -minD, hit: false };
+  }
+
+  function computeAIAim(ownerIdx, wi) {
+    let best = null;
+    const consider = (a, pw) => {
+      const r = simulateShot(ownerIdx, wi, a, pw);
+      if (!best || r.score > best.score) best = { score: r.score, ang: a, power: pw };
+    };
+    for (let a = 10; a <= 84; a += 3) {
+      for (let pw = 14; pw <= 100; pw += 3) consider(a, pw);
+    }
+    const b = best;
+    for (let a = Math.max(8, b.ang - 3); a <= Math.min(85, b.ang + 3); a++) {
+      for (let pw = Math.max(10, b.power - 3); pw <= Math.min(100, b.power + 3); pw++) consider(a, pw);
+    }
+    return best;
+  }
+
+  function pickAIWeapon(ownerIdx) {
+    const p = players[ownerIdx];
+    const specials = [];
+    for (let i = 1; i < WEAPONS.length; i++) if (p.ammo[i] > 0) specials.push(i);
+    if (specials.length && Math.random() < 0.35) {
+      return specials[Math.floor(Math.random() * specials.length)];
+    }
+    return 0;
+  }
+
+  function beginAITurn() {
+    const wi = pickAIWeapon(current);
+    players[current].weapon = wi;
+    const best = computeAIAim(current, wi);
+    // 電腦手感：一般有偏差，偶爾會大失手
+    const sloppy = Math.random() < 0.35;
+    const angErr = (Math.random() * 2 - 1) * (sloppy ? 6 : 2.5);
+    const powErr = (Math.random() * 2 - 1) * (sloppy ? 11 : 5);
+    const ang = Math.max(8, Math.min(85, Math.round(best.ang + angErr)));
+    const power = Math.max(10, Math.min(100, Math.round(best.power + powErr)));
+    aiPlan = {
+      ang, power,
+      fromAng: +angleSlider.value,
+      fromPower: +powerSlider.value,
+      t: 0,
+      dur: 1.0,
+    };
+    syncWeapons();
   }
 
   // ---------- Update ----------
@@ -837,6 +1248,12 @@
     for (const c of clouds) {
       c.x += c.speed * dt;
       if (c.x > W + 90) { c.x = -90; c.y = 40 + Math.random() * 190; }
+    }
+
+    for (const g of gustSeeds) {
+      g.x += wind * 2.4 * g.speed * dt;
+      if (g.x > W + 90) g.x = -90;
+      else if (g.x < -90) g.x = W + 90;
     }
 
     for (const p of particles) {
@@ -871,54 +1288,80 @@
 
     if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
 
-    if (state === 'flying' && banana) {
-      let remain = dt;
-      while (remain > 1e-6 && state === 'flying') {
-        const s = Math.min(1 / 240, remain);
-        remain -= s;
-        banana.vy += GRAV * s;
-        banana.x += banana.vx * s;
-        banana.y += banana.vy * s;
-        banana.rot += banana.spin * s;
-        banana.trailT += s;
-        if (banana.trailT > 0.014) {
-          banana.trailT = 0;
-          trail.push({ x: banana.x, y: banana.y, life: 0.5 });
-          if (trail.length > 40) trail.shift();
-        }
-        const kind = bananaHit(banana.x, banana.y, banana.owner);
-        if (kind) {
-          resolveShot(kind);
-        } else {
-          let blocker = null;
-          for (const b of birds) {
-            if (b.hitT > 0) continue;
-            const bdx = banana.x - b.x, bdy = banana.y - b.y;
-            if (bdx * bdx + bdy * bdy < 22 * 22) { blocker = b; break; }
+    if (state === 'flying') {
+      for (const proj of projectiles) {
+        if (proj.dead) continue;
+        const w = WEAPONS[proj.weapon];
+        let remain = dt;
+        while (remain > 1e-6 && !proj.dead) {
+          const s = Math.min(1 / 240, remain);
+          remain -= s;
+          proj.vy += GRAV * w.grav * s;
+          proj.vx += wind * w.wind * s;
+          proj.x += proj.vx * s;
+          proj.y += proj.vy * s;
+          proj.rot += proj.spin * s;
+          proj.trailT += s;
+          if (proj.trailT > 0.014) {
+            proj.trailT = 0;
+            trail.push({ x: proj.x, y: proj.y, life: 0.5 });
+            if (trail.length > 40) trail.shift();
           }
-          if (blocker) resolveShot('bird', blocker);
-          else if (banana.x < -80 || banana.x > W + 80 || banana.y > H + 100) resolveShot('ground');
+          const kind = bananaHit(proj.x, proj.y, proj.owner);
+          if (kind) {
+            impact(proj, w, kind, null);
+            proj.dead = true;
+          } else {
+            let bird = null;
+            for (const b of birds) {
+              if (b.hitT > 0) continue;
+              const bdx = proj.x - b.x, bdy = proj.y - b.y;
+              if (bdx * bdx + bdy * bdy < 22 * 22) { bird = b; break; }
+            }
+            if (bird) {
+              impact(proj, w, 'bird', bird);
+              proj.dead = true;
+            } else if (proj.x < -80 || proj.x > W + 80 || proj.y > H + 100) {
+              proj.dead = true;
+            }
+          }
         }
       }
+      projectiles = projectiles.filter((p) => !p.dead);
+      if (projectiles.length === 0) finishShot();
     } else if (state === 'settle') {
       settleT -= dt;
       if (settleT <= 0) {
-        if (players[0].hp <= 0 || players[1].hp <= 0) {
-          state = 'over';
-          const winner = players[0].hp <= 0 ? players[1] : players[0];
-          showOverlay(winner);
-          spawnConfetti();
-          sfx.win();
-          updateHUD();
+        const loser = players[0].hp <= 0 ? 0 : (players[1].hp <= 0 ? 1 : -1);
+        if (loser >= 0) {
+          endRound(loser === 0 ? 1 : 0);
         } else {
           current = 1 - current;
-          state = 'aim';
-          // 帶回這位玩家自己上一次的弧度與力度
-          angleSlider.value = players[current].angle;
-          powerSlider.value = players[current].power;
+          beginTurn();
+        }
+      }
+    } else if (state === 'interround') {
+      interT -= dt;
+      if (interT <= 0) {
+        roundBanner = null;
+        roundNum++;
+        startRound();
+      }
+    } else if (state === 'aim' && !isHumanTurn()) {
+      if (!aiPlan) beginAITurn();
+      if (aiPlan) {
+        aiPlan.t += dt;
+        const k = Math.min(1, aiPlan.t / aiPlan.dur);
+        angleSlider.value = Math.round(aiPlan.fromAng + (aiPlan.ang - aiPlan.fromAng) * k);
+        powerSlider.value = Math.round(aiPlan.fromPower + (aiPlan.power - aiPlan.fromPower) * k);
+        syncInputs();
+        if (k >= 1) {
+          const plan = aiPlan;
+          aiPlan = null;
+          angleSlider.value = plan.ang;
+          powerSlider.value = plan.power;
           syncInputs();
-          updateHUD();
-          setStatus(defaultStatus(), 'info');
+          fire();
         }
       }
     }
@@ -933,6 +1376,41 @@
       s: 0.7 + Math.random() * 0.7,
       speed: 6 + Math.random() * 12,
     });
+  }
+
+  const gustSeeds = [];
+  for (let i = 0; i < 30; i++) {
+    gustSeeds.push({
+      x: Math.random() * W,
+      y: 44 + Math.random() * 360,
+      len: 34 + Math.random() * 52,
+      speed: 0.7 + Math.random() * 0.6,
+      wob: Math.random() * Math.PI * 2,
+      alpha: 0.22 + Math.random() * 0.28,
+    });
+  }
+
+  // 風紋：白色半透明風線，數量同長度隨風力增減
+  function drawGusts() {
+    const strength = Math.min(1, Math.abs(wind) / WIND_MAX);
+    if (strength < 0.02) return;
+    const count = Math.max(1, Math.round(strength * gustSeeds.length));
+    const dir = Math.sign(wind);
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < count; i++) {
+      const g = gustSeeds[i];
+      const wob = Math.sin(time * 2.4 + g.wob) * 5;
+      const len = g.len * (0.55 + strength * 0.75);
+      const a = g.alpha * (0.4 + strength * 0.6);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+      ctx.lineWidth = 1.4 + strength * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(g.x, g.y + wob);
+      ctx.quadraticCurveTo(g.x + dir * len * 0.5, g.y - 5 + wob * 0.4, g.x + dir * len, g.y + wob * 0.4);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawSky() {
@@ -1089,7 +1567,8 @@
     }
   }
 
-  function drawBanana(x, y, rot, s) {
+  function drawBanana(x, y, rot, s, colors) {
+    const c = colors || { dark: '#a9760c', main: '#ffe14d', tip: '#7a4f12' };
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
@@ -1101,18 +1580,18 @@
       ctx.quadraticCurveTo(0, cy, 13, 3);
     };
     curve(-17);
-    ctx.strokeStyle = '#a9760c';
+    ctx.strokeStyle = c.dark;
     ctx.lineWidth = 12;
     ctx.stroke();
     curve(-17);
-    ctx.strokeStyle = '#ffe14d';
+    ctx.strokeStyle = c.main;
     ctx.lineWidth = 8.5;
     ctx.stroke();
     curve(-21);
     ctx.strokeStyle = 'rgba(255, 255, 255, .5)';
     ctx.lineWidth = 2.4;
     ctx.stroke();
-    ctx.fillStyle = '#7a4f12';
+    ctx.fillStyle = c.tip;
     ctx.beginPath();
     ctx.arc(-13, 3, 3.2, 0, Math.PI * 2);
     ctx.fill();
@@ -1284,11 +1763,13 @@
     ctx.beginPath();
     ctx.arc(hx, hy2, female ? 6.5 : 7, 0, Math.PI * 2);
     ctx.fill();
-    if (active) drawBanana(hx, hy2 - 6, -p.dir * 0.5, 1.0);
+    if (active) drawBanana(hx, hy2 - 6, -p.dir * 0.5, 1.0, WEAPONS[p.weapon].colors);
   }
 
   function drawPreview() {
+    if (mode === 'pve' && current === 1) return;
     const p = players[current];
+    const w = WEAPONS[p.weapon];
     const ang = (+angleSlider.value) * Math.PI / 180;
     const speed = (+powerSlider.value) * 10;
     const start = launchPoint(p, ang);
@@ -1298,7 +1779,8 @@
     const dt = 1 / 120;
     const pts = [];
     for (let i = 0; i < 540; i++) {
-      vy += GRAV * dt;
+      vy += GRAV * w.grav * dt;
+      vx += wind * w.wind * dt;
       x += vx * dt;
       y += vy * dt;
       if (bananaHit(x, y, current)) {
@@ -1362,6 +1844,149 @@
     ctx.globalAlpha = 1;
   }
 
+  // 鯉魚造型風力顯示器：魚頭迎風，魚尾順風；大風時魚尾吹到打橫，無風時自然垂下
+  function drawWind() {
+    const cx = W / 2, cy = 50;
+    const strength = Math.min(1, Math.abs(wind) / WIND_MAX);
+    const lvl = Math.round(strength * 5);
+    const face = wind > 0 ? -1 : 1;      // 魚頭迎住風吹來的方向
+    const bobY = Math.sin(time * 2.2) * 2.5;
+    const flap = Math.sin(time * (3 + lvl * 1.6));
+
+    ctx.save();
+    ctx.translate(cx, cy + bobY);
+
+    // 底影
+    ctx.fillStyle = 'rgba(18, 23, 36, .16)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 80, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.scale(face, 1);
+
+    // 尾鰭：魚尾指向風吹去的方向；大風吹到打橫，無風就自然垂低
+    const droop = (1 - strength) * 1.25;
+    const sway = Math.sin(time * (2 + strength * 4)) * (0.05 + strength * 0.10);
+    ctx.save();
+    ctx.translate(-52, 0);
+    ctx.rotate(-(droop + sway));
+    ctx.fillStyle = '#ff7a3c';
+    ctx.strokeStyle = '#8c2f12';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.quadraticCurveTo(-18, -18, -40, -16);
+    ctx.quadraticCurveTo(-28, 0, -40, 16);
+    ctx.quadraticCurveTo(-18, 18, 0, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // 背鰭
+    ctx.fillStyle = '#ff9a4d';
+    ctx.strokeStyle = '#8c2f12';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-22, -18);
+    ctx.quadraticCurveTo(-2, -38, 22, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 魚身
+    const bodyGrad = ctx.createLinearGradient(0, -24, 0, 24);
+    bodyGrad.addColorStop(0, '#fff7ea');
+    bodyGrad.addColorStop(0.55, '#ffe6c4');
+    bodyGrad.addColorStop(1, '#ffc88f');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 58, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 錦鯉橙斑
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 58, 24, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = '#ff7a3c';
+    ctx.beginPath(); ctx.ellipse(-32, -8, 17, 13, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8, 11, 20, 12, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(36, -13, 12, 9, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // 魚身外框
+    ctx.strokeStyle = '#8c2f12';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 58, 24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 胸鰭
+    ctx.fillStyle = '#ffb37a';
+    ctx.strokeStyle = '#8c2f12';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(8, 16);
+    ctx.quadraticCurveTo(-4, 34 + flap * 2, 18, 32);
+    ctx.quadraticCurveTo(22, 22, 8, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 眼睛
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(36, -6, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1d2433';
+    ctx.beginPath(); ctx.arc(38, -6, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(39.5, -7.5, 1.4, 0, Math.PI * 2); ctx.fill();
+
+    // 魚鬚
+    ctx.strokeStyle = '#8c2f12';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(54, 4); ctx.quadraticCurveTo(64, 8, 66, 14);
+    ctx.moveTo(52, 8); ctx.quadraticCurveTo(58, 14, 58, 20);
+    ctx.stroke();
+
+    ctx.restore();   // 還原方向縮放
+
+    // 魚身內的風力級數（文字保持正向）
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 19px "PingFang TC", system-ui, sans-serif';
+    const label = wind === 0 ? '無風' : `${lvl} 級`;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255, 255, 255, .92)';
+    ctx.strokeText(label, 0, 1);
+    ctx.fillStyle = '#3a1408';
+    ctx.fillText(label, 0, 1);
+
+    ctx.restore();
+  }
+
+  function drawRoundBanner() {
+    if (!roundBanner) return;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 44px "PingFang TC", system-ui, sans-serif';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = 'rgba(10, 14, 28, .78)';
+    ctx.strokeText(roundBanner.text, W / 2, H / 2 - 30);
+    ctx.fillStyle = roundBanner.color;
+    ctx.fillText(roundBanner.text, W / 2, H / 2 - 30);
+    ctx.font = 'bold 20px "PingFang TC", system-ui, sans-serif';
+    ctx.lineWidth = 5;
+    ctx.strokeText('準備下一回合…', W / 2, H / 2 + 22);
+    ctx.fillStyle = '#eef2ff';
+    ctx.fillText('準備下一回合…', W / 2, H / 2 + 22);
+    ctx.restore();
+  }
+
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.save();
@@ -1371,17 +1996,22 @@
     }
     drawSky();
     drawClouds();
+    drawGusts();
     drawHills();
     drawGround();
     drawBuildings();
     drawBirds();
+    if (state !== 'menu') drawWind();
     drawPlayer(players[0], 0);
     drawPlayer(players[1], 1);
     if (state === 'aim') drawPreview();
     drawTrail();
-    if (banana) drawBanana(banana.x, banana.y, banana.rot, 1.15);
+    for (const proj of projectiles) {
+      drawBanana(proj.x, proj.y, proj.rot, 1.15, WEAPONS[proj.weapon].colors);
+    }
     drawParticles();
     drawFloats();
+    if (state === 'interround') drawRoundBanner();
     ctx.restore();
   }
 
@@ -1389,21 +2019,90 @@
   powerSlider.addEventListener('input', syncInputs);
   angleSlider.addEventListener('input', syncInputs);
   fireBtn.addEventListener('click', () => {
-    fire();
+    if (state === 'aim' && isHumanTurn()) fire();
     fireBtn.blur();
   });
   againBtn.addEventListener('click', () => {
-    restart();
+    if (mode) startMatch(mode);
     againBtn.blur();
   });
+  menuBtn.addEventListener('click', () => {
+    showMenu();
+    menuBtn.blur();
+  });
+  startPveBtn.addEventListener('click', () => {
+    startMatch('pve');
+    startPveBtn.blur();
+  });
+  startPvpBtn.addEventListener('click', () => {
+    startMatch('pvp');
+    startPvpBtn.blur();
+  });
+
+  // ---------- Pointer / touch aiming ----------
+  let aimPtr = null;
+  let aimMoved = false;
+  let aimStart = null;
+  const AIM_FULL = 340;    // 拖到 340 邏輯像素遠＝力度 100%
+  const AIM_DRAG_MIN = 10; // 太小的晃動當作點擊，不算拖動
+
+  function toCanvasPos(e) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) * W / r.width,
+      y: (e.clientY - r.top) * H / r.height,
+    };
+  }
+
+  function aimFromPos(pos) {
+    const p = players[current];
+    const ax = p.x + p.dir * 10;
+    const ay = p.feet - 52;
+    const dx = (pos.x - ax) * p.dir;
+    const dy = pos.y - ay;
+    const ang = Math.atan2(-dy, Math.max(12, dx)) * 180 / Math.PI;
+    angleSlider.value = Math.round(Math.max(8, Math.min(85, ang)));
+    powerSlider.value = Math.round(Math.max(10, Math.min(100, Math.hypot(dx, dy) / AIM_FULL * 100)));
+    syncInputs();
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'aim' || aimPtr !== null || !isHumanTurn()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    aimPtr = e.pointerId;
+    aimMoved = false;
+    aimStart = toCanvasPos(e);
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+    e.preventDefault();
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== aimPtr) return;
+    const pos = toCanvasPos(e);
+    if (!aimMoved) {
+      if (Math.hypot(pos.x - aimStart.x, pos.y - aimStart.y) < AIM_DRAG_MIN) return;
+      aimMoved = true;
+    }
+    aimFromPos(pos);
+    e.preventDefault();
+  });
+
+  function endAim(e, cancelled) {
+    if (e.pointerId !== aimPtr) return;
+    aimPtr = null;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+    if (!cancelled && aimMoved && state === 'aim') fire();
+  }
+  canvas.addEventListener('pointerup', (e) => endAim(e, false));
+  canvas.addEventListener('pointercancel', (e) => endAim(e, true));
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
       e.preventDefault();
-      if (state === 'aim') fire();
+      if (state === 'aim' && isHumanTurn()) fire();
       return;
     }
-    if (state !== 'aim') return;
+    if (state !== 'aim' || !isHumanTurn()) return;
     const step = e.shiftKey ? 5 : 1;
     if (e.code === 'ArrowRight' || e.code === 'ArrowUp') {
       e.preventDefault();
@@ -1431,7 +2130,7 @@
   birds = makeBirds();
   syncInputs();
   updateHUD();
-  setStatus(defaultStatus(), 'info');
+  showMenu();
   let last = performance.now();
   requestAnimationFrame(loop);
 })();
